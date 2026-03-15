@@ -35,4 +35,6 @@ step 4:- Web client shows dashboards
 
 Security Communication :--
 PEM Agent connects using :- libpq and ssl certificates
-traffic is one-way agent -> pem server
+traffic is one-way (agent -> pem server) server nerver connect to agent.
+
+Metrics Collected by PEM:-
