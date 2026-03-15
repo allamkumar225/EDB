@@ -1,3 +1,4 @@
+PEM IS PYTHON SCRIPT....
 PEM Architecture 
 ----------------
 client(BROWSER) ----> PEM web Server ----> PEM server(PostgreSQL + pem database) ----> PEM Agents ----> PostgreSQL Servers
@@ -22,6 +23,13 @@ example:- In the database pem can show table size and slow queries and index usa
 PEM consists individual software components.
 PEM has 4 main components
 1. PEM SERVER:- it stores all monitoring data
+Database Name:- pem
+schema name:- pem
+current monitoring data :- pemdata
+historical data :- pemhistory
+core configuration:- pem
+====> web server Nginx , HTTPD To provide web interface.
+if we login By browser:- http://pem-server:8443
 2. PEM AGENT:- PEM AGENT is very important it collect data like Os metrics, database metrics, performance statistics and send to pem server
 3. PEM web client:- this is the web dashboard
 example:- https://pem-server :- from here we can monitor server, Run queries, view dashboards, manage databases
@@ -38,3 +46,25 @@ PEM Agent connects using :- libpq and ssl certificates
 traffic is one-way (agent -> pem server) server nerver connect to agent.
 
 Metrics Collected by PEM:-
+
+
+1. PEM Server Configration File:- main /usr/edb/pem/web/config.py  ---> this file controls the PEM web application settings
+purpose:- Database connection, web server configration, security settings, logging
+2. Important parameters in config.py
+PEM web connects to the PostgreSQL pem database
+example:-SQLALCHEMY_DATABASE_URI = 'postgresql://pem@localhost:5432/pem'
+postgresql --> database type
+pem ---> username
+localhost ---> database host
+5432 ---> postgresql port
+pem ---> database name
+------------------------------------------------------------------------------------------------------------------------------------------------------
+PEM Agent Configrtaion File:- This file controls agent connection to the PEM SERVER
+path:- /usr/edb/pem/agent/etc/pemagent.cfg
+PEM Server configration File:- /usr/edb/pem/agent/agent.cnf
+PEM logs:- /var/log/pem/pemagent.log
+
+If we don't know the path to find:- systemctl status pemagent
+
+PEM Web Configration:- /etc/httpd/conf.d/
+Firewal port 8443
