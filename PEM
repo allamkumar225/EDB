@@ -1,0 +1,17 @@
+PEM:- Postgres Enterprise Manager
+
+Pem is used to monitoring and management tool for postgresql server
+Pem is mostly use :- It allows a DBA (administrator) to manage many database servers from one dashboard.
+example:-
+we have 10 postgresql server in different machine
+without pem :- we can login into eaach server and monitor
+with pem :- we can able to see all servers in web interface | we can  monitor all servers in one web interface.
+
+what actually pem monitor?
+PEM monitor 3 things:- Hosts, Database server, Databases.
+1. Hosts :- host means server machine(physical or virtual) and their operating system.
+It monitor :- CPU, Memory, Disk, network
+2. Databse servers:- Databse means , postgresql, edb postgres Advanced server, EDB postgres Extended server
+example:- server1 is running, server2 is also running, server3 also running --> pem will monitor both.
+Databases:- inside PostgreSQL it monitors like Tbales, indexes, Queries, performance....
+example:- In the database pem can show table size and slow queries and index usage...
