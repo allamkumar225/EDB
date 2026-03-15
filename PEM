@@ -1,7 +1,8 @@
-PEM:- Postgres Enterprise Manager
-
+PEM Architecture 
+----------------
 client(BROWSER) ----> PEM web Server ----> PEM server(PostgreSQL + pem database) ----> PEM Agents ----> PostgreSQL Servers
-
+PEM:- Postgres Enterprise Manager
+--------------------------------
 Pem is used to monitoring and management tool for postgresql server
 Pem is mostly use :- It allows a DBA (administrator) to manage many database servers from one dashboard.
 example:-
@@ -25,3 +26,13 @@ PEM has 4 main components
 3. PEM web client:- this is the web dashboard
 example:- https://pem-server :- from here we can monitor server, Run queries, view dashboards, manage databases
 4. SQL Profiler:- SQL profiler is an extension (used for query performance analysis it records SQL queries, execution plan, execution time)
+
+Data Flow:--
+step 1:- PEM Agent collects data like CPU, Disk, Query statistics, Table size
+step 2:- Agent sends data to Pem server
+step 3:- Pem server stores in pem database
+step 4:- Web client shows dashboards
+
+Security Communication :--
+PEM Agent connects using :- libpq and ssl certificates
+traffic is one-way agent -> pem server
