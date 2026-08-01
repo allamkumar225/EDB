@@ -1,0 +1,356 @@
+Barman:- BACKUP and Recovery Manager.
+Barman (Backup and Recovery Manager) is an open-source backup and disaster recovery tool developed by EnterpriseDB for PostgreSQL databases.
+It is designed to manage PostgreSQL backups, automate backup operations, archive WAL files, and perform Point-in-Time Recovery (PITR), ensuring data protection and business continuity in case of failures.
+What Barman does
+•	Takes full backups of PostgreSQL databases. 
+•	Archives WAL (Write-Ahead Log) files. 
+•	Supports Point-in-Time Recovery (PITR). 
+•	Compresses backups to save storage. 
+•	Manages multiple PostgreSQL servers from one Barman server.
+•	Restore databases after failures. 
+•	Manage multiple PostgreSQL servers from one backup server.
+Barman Architecture:-
+                Client Application
+                        |
+                        |
+                 PostgreSQL Primary
+                  (Production Server)
+                 /         |
+                /          |
+         Base Backup    WAL Files
+              |             |
+              |             |
+        SSH / Streaming Replication
+              |
+              |
+        --------------------------
+        |     Barman Server      |
+        |------------------------|
+        | Full Backups           |
+        | WAL Archive            |
+        | Catalog                |
+        | Recovery Manager       |
+        --------------------------
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+Backup Types
+•	Full Backup
+•	Incremental Backup (Block-level incremental in newer version)
+•	WAL Archiving
+•	PITR (Point-in-Time Recovery)
+Backup Workflow :-
+Check server --- Take Base Backup ---Archive WAL files --- Verify Backup --- Retention Policy  --- Recovery (if needed)
+1. Main Configuration File
+The main barman configuration file is /etc/barman.conf
+This file contains:
+--> Backup method 
+-->	Backup location
+-->	PostgreSQL server connection details
+-->	Compression settings
+-->	Retention policy
+-->	WAL archiving configuration
+-->	Logging configuration
+-->	Configuration directory for server files
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+--> Backup Method:-
+backup_method = postgres
+backup_method = rsync
+postgres uses PostgreSQL’s native backup API(pg_basebackup). Recommended for postgreSQL 9.6+ and most modern setups.
+Rsync Copies the PostgreSQL data directory using rsync over SSH.
+-->Backup Location
+backup_home = /var/lib/barman
+Stores all backups inside the Barman server.
+-->PostgreSQL Server Details
+conninfo
+streaming_conninfo
+ssh_command
+slot_name
+backup_method
+archiver
+streaming_archiver
+These parameters tell barman how to connect to PostgreSQL.
+-->Compression Settings
+gzip(medium)
+bzip2(slow)
+xz(very slow)
+lz4(very fast)
+zstd(fast)
+-->Retention Policy
+Retention_policy = RECOVERY WINDOW OF 7 DAYS
+Automatically remove old backups while ensuring that recovery is possible to any point within the last 7 days, provided that the required WAL files are available.
+barman.conf (Global)
+•	barman_home 
+•	configuration_files_directory 
+•	log_file 
+•	log_level 
+•	compression 
+•	compression_level 
+•	retention_policy 
+•	minimum_redundancy 
+•	lock_directory 
+•	check_timeout
+pg17.conf (Server)
+•	description 
+•	conninfo 
+•	backup_method 
+•	streaming_conninfo 
+•	slot_name 
+•	create_slot 
+•	streaming_archiver 
+•	archiver 
+•	ssh_command 
+•	reuse_backup 
+•	immediate_checkpoint 
+•	parallel_jobs 
+•	bandwidth_limit 
+•	compression 
+•	compression_level 
+•	minimum_redundancy 
+•	retention_policy 
+•	network_compression 
+•	last_backup_maximum_age
+•	backup_options
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+Example:-
+ BARMAN MAIN CONFIGURATION FILE
+ Location: /etc/barman.conf
+ [barman]
+ Barman Working Directory
+ barman_home = /var/lib/barman
+ Directory containing server configuration files
+ configuration_files_directory = /etc/barman.d
+ Log File
+ log_file = /var/log/barman/barman.log
+ Log Level
+ Options:
+ DEBUG | INFO | WARNING | ERROR
+ log_level = INFO
+ Compression
+ Options:
+ gzip | bzip2 | xz | lz4 | zstd | none
+compression = gzip
+compression_level = 6
+ Retention Policy
+ Keep backups for last 7 days
+ retention_policy = RECOVERY WINDOW OF 7 DAYS
+ Alternative:
+ retention_policy = REDUNDANCY 3
+ Minimum Number of Backups
+ minimum_redundancy = 1
+Backup Compression Level
+ (Optional depending on compression type)
+ compression_level = 6
+ Enable Lock Directory
+ lock_directory = /var/lib/barman
+ Enable Backup Verification
+ check_timeout = 30
+
+2. Server Configurations files
+Location:- /etc/barman.d/pg17.conf
+[pg17]
+description = PostgreSQL 17 Production Server
+conninfo = host=hostname-I port=5432 user=barman dbname=postgres
+ Default Backup Method
+ postgres | rsync
+ backup_method = postgres
+streaming_conninfo = host=hostname-I port=5432 user=streaming_barman dbname=postgres
+slot_name = barman_slot
+create_slot = auto
+Default Streaming Archiver
+ streaming_archiver = on
+Default Archiving Method
+ archiver = on
+ssh_command = ssh postgres@hostname-I
+Reuse Previous Backup (only rsync)
+ reuse_backup = link
+Immediate Checkpoint
+ Speeds up backup start
+ immediate_checkpoint = true
+ Parallel Copy Jobs (mainly for rsync backups)
+ parallel_jobs = 2
+ Network Bandwidth Limit
+ Example: 100MB/s
+ bandwidth_limit = 100
+Backup compression Level
+compression = gzip
+compression_level = 6
+minimum_redundancy = 2
+retention_policy = RECOVERY WINDOW OF 7 DAYS
+Default WAL Compression
+ network_compression = true
+ Last Backup Maximum Age
+ last_backup_maximum_age = 1 DAYS
+network_compression = true
+ Backup Options
+ backup_options = concurrent_backup
+
+Parameter Description (Purpose of Each Parameter)
+•	barman_home = Specifies the main directory where Barman stores backups, WAL files, metadata, and other required files. 
+•	configuration_files_directory = Specifies the directory where Barman reads all PostgreSQL server configuration (*.conf) files. 
+•	log_file = Specifies the log file where Barman records all activities such as backups, WAL archiving, errors, and recovery operations. 
+•	log_level = Controls how much information Barman writes to the log file (DEBUG, INFO, WARNING, ERROR). 
+•	compression = Compresses backup files to save disk space. 
+•	retention_policy = Automatically removes old backups based on the configured retention policy (Recovery Window or Redundancy). 
+•	minimum_redundancy = Ensures that Barman always keeps at least the specified number of valid backups. 
+•	compression_level = Controls the compression level, balancing disk space savings and CPU usage. 
+•	lock_directory = Stores lock files to prevent multiple Barman operations from running at the same time. 
+•	check_timeout = Specifies how long Barman waits for a health check before reporting a timeout. 
+Server Configuration Parameters
+•	[pg17] = Server name used by Barman commands (for example: barman check pg17, barman backup pg17). 
+•	description = A human-readable description of the PostgreSQL server. 
+•	conninfo = Connection string used by Barman to connect to the PostgreSQL server. 
+•	backup_method = Specifies how Barman takes backups (postgres using pg_basebackup or rsync). 
+•	streaming_conninfo = Connection string used by Barman to receive WAL files through streaming replication. 
+•	slot_name = Replication slot used to ensure required WAL files are not removed before Barman receives them. 
+•	create_slot = Automatically creates the replication slot if it does not already exist. 
+•	streaming_archiver = Enables continuous WAL streaming from PostgreSQL using streaming replication. 
+•	archiver = Enables Barman to receive WAL files using PostgreSQL's archive_command. 
+•	ssh_command = SSH command used to connect to the PostgreSQL server for rsync backups and remote operations. 
+•	reuse_backup = Reuses unchanged files from the previous backup to reduce backup time and disk usage (rsync only). 
+•	immediate_checkpoint = Forces PostgreSQL to perform an immediate checkpoint before starting a backup. 
+•	parallel_jobs = Uses multiple parallel workers to speed up backup operations (mainly with rsync). 
+•	bandwidth_limit = Limits backup transfer speed to reduce the impact on the production network. 
+•	network_compression = Compresses backup data while transferring it over the network to reduce bandwidth usage. 
+•	last_backup_maximum_age = Reports a warning if the latest successful backup is older than the specified age. 
+•	backup_options = Specifies backup options, such as concurrent_backup for taking online backups.
+
+
+
+The Barman CLI (Command Line Interface) is used by DBAs to manage PostgreSQL backups, WAL archiving, recovery, and server status.
+
+1. Version & General Commands
+Barman Version Check  barman--version
+Display installed Barman Version and Verify installation version
+Barman help barman --help 
+Show help and learn command syntax
+Barman diagnose information barman diagnose
+Collect diagnostic information and Troubleshooting and support
+Barman configuration update barman config-update
+After configuration changes to reflect changes Reload/update configuration 
+Barman maintenance tasks barman cron
+Scheduled via cron/system for run maintenance tasks.
+
+2. Server Management 
+List configured PostgreSQL server   Barman list-servers
+Show server configuration   Barman show-server pg17
+Verify backup readiness    Barman check pg17
+Display server status    Barman status pg17
+3. Backup Commands
+Take Backup   Barman backup pg17
+Lists Backups   Barman list-backup pg17
+Show Backup Details   barman show-backup pg17 latest (or) barman show-backup pg17 20260731T020001
+Verify Backup  barman verify-backup pg17 latest(checks backup integrity)
+Delete Backup  barman delete pg17 20260731T020001(Deletes a specific backup)
+Keep Backup  barman keep pg17 latest(Protect a backup from retention policy deletion.)
+Release Keep  barman keep --release pg17 latest(Allows retention policy to remove it again).
+4. Recovery Commands
+Basic Recovery  barman recover pg17 latest /restore
+Recover Specific Backup  barman recover pg17 20260731T020001 /restore
+Recovery to Specific Time (PITR)  barman recover pg17 latest /restore --target-time ‘’ 2026-07-31- 10:30:00‘’.
+Recovery to Transaction ID  barman recover pg17 latest /restore --target-xid 123456
+Recovery to Log Sequence Number(LSN)  barman recover pg17 latest /restore --target-name before_upgrade
+Immediate Recovery  barman recover pg17 latest /restore --target-immediate
+Pause Recovery  barman recover pg17 latest /restore --target-action pause(After recovery PostgreSQL pauses).
+Promote Automatically  barman recover pg17 latest /restore --target-action promote (server becomes primary automatically)
+Shutdown After Recovery  barman recover pg17 latest /restore --target-action shutdown (Stops PostgreSQL after reaching the recovery target).
+Remote Recovery  barman recover pg17 latest /restore --remote-ssh-command “ssh postgres@standby” (Diasater Recovery, standby rebuild)
+Tablespace Reloaction  barman recover pg17 laatest /restore --tablespace old_ts:/newdisk/ts (Restore tablespaces to a different location).
+Network Compression During Restore  barman recover pg17 latest /restore --network-compression (useful when restoring over slow networks).
+5. WAL Management
+Receive WAL  barman receive-wal pg17(start streaming WAL files).
+Stop Receiving WAL  barman receive-wal --stop pg17
+Switch WAL  barman switch-wal pg17
+Force WAL switch  barman switch-wal --force --archive pg17
+Get WAL File  barman get-wal pg17 000000010000000000000015
+Check WAL archive  barman check-wal-archive pg17
+Rebuild WAL Database  barman rebuild-xlogdb pg17(Rebuild WAL Catlog corruption).
+6. Replication Commands
+Replication Status  barman replication-status pg17  (It shows:- WAL sender, Replication Slot, Lag, State).
+
+7. File Commands
+List Files  barman list-files pg17 latest(shows every file inside the backup).
+
+8. Backup Verification
+Backup verification  barman verify-backup pg17 latest(validates backup).
+
+9. Backup Maintenance
+Cron  barman cron (It runs Receive Wal, Cleanup, Retention, catalog update)
+
+10. Diagnostics
+Barman diagnose( It displays Python version, OS, Configuration, Server information, backup information )
+
+11. Backup Catalog
+List backups  barman list-backup pg17
+Show backup  barman show-backup pg17 latest
+Delete backup  barman delete pg17 latest
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+barman --version	Display installed Barman version.
+barman --help	Show all available commands.
+barman list-servers	List configured PostgreSQL servers.
+barman show-server <server>	Show server configuration.
+barman check <server>	Verify server is ready for backup.
+barman status <server>	Show current server status.
+barman backup <server>	Take a full backup.
+barman list-backup <server>	List all backups.
+barman show-backup <server> <backup_id>	Show backup details.
+barman verify-backup <server> <backup_id>	Verify backup integrity.
+barman delete <server> <backup_id>	Delete a backup.
+barman keep <server> <backup_id>	Protect backup from retention policy.
+barman keep --release <server> <backup_id>	Remove keep protection.
+barman recover <server> latest <directory>	Restore the latest backup.
+barman recover <server> <backup_id> <directory>	Restore a specific backup.
+barman recover --target-time	Recover to a specific time (PITR).
+barman recover --target-xid	Recover to a transaction ID.
+barman recover --target-lsn	Recover to a WAL LSN.
+barman recover --target-name	Recover to a named restore point.
+barman recover --target-immediate	Recover to the first consistent state.
+barman recover --target-action pause	Pause after recovery.
+barman recover --target-action promote	Promote server after recovery.
+barman recover --target-action shutdown	Shut down after recovery.
+barman recover --remote-ssh-command	Restore to a remote server.
+barman recover --tablespace	Relocate tablespaces during restore.
+barman recover --network-compression	Compress restore traffic.
+barman recover --get-wal	Fetch WAL files during recovery.
+barman receive-wal <server>	Start streaming WAL files.
+barman receive-wal --stop <server>	Stop WAL streaming.
+barman switch-wal <server>	Force PostgreSQL to switch WAL.
+barman switch-wal --force --archive <server>	Force WAL switch and wait for archive.
+barman get-wal <server> <wal_file>	Retrieve a WAL file.
+barman archive-wal <server>	Archive WAL manually (when using archive_command).
+barman check-wal-archive <server>	Verify WAL archiving.
+barman replication-status <server>	Show replication/WAL streaming status.
+barman list-files <server> <backup_id>	List files in a backup.
+barman diagnose	Collect diagnostic information.
+barman cron	Run maintenance tasks.
+barman config-update	Reload/update configuration.
+barman rebuild-xlogdb <server>	Rebuild WAL metadata database.
+barman sync-info <server>	Show synchronization information.
+barman sync-backup <server>	Synchronize backups between Barman servers.
+barman sync-wals <server>	Synchronize WAL files between Barman servers.
+barman lock-directory-cleanup	Remove stale lock files.
+
